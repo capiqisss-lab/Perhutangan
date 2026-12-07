@@ -10,10 +10,9 @@
 const SUPABASE_URL = window.NEXUS_SUPABASE_URL;
 const SUPABASE_ANON_KEY = window.NEXUS_SUPABASE_KEY;
 
-const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY
-);
+const supabaseClient = window.NEXUS_CONFIG_ERROR
+    ? null
+    : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /* DEBT TYPES */
 

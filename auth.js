@@ -19,10 +19,12 @@ function lockFinance(message) {
     $('authMessage').textContent = message;
 }
 async function requireFinanceSession() {
+    if (!supabaseClient) return false;
     const {data,error} = await supabaseClient.auth.getSession();
     return !error && !!activeFinanceUser && data.session?.user.id === activeFinanceUser;
 }
 async function openFinance() {
+    if (!supabaseClient) { lockFinance(window.NEXUS_CONFIG_ERROR || 'Database configuration unavailable.'); return; }
     const {data,error} = await supabaseClient.auth.getUser();
     if (error || !data.user) { lockFinance('Please sign in to continue.'); return; }
     activeFinanceUser = data.user.id;
@@ -42,6 +44,7 @@ async function openFinance() {
     await loadData();
 }
 async function initializeFinanceAuth() {
+    if (!supabaseClient) { lockFinance(window.NEXUS_CONFIG_ERROR || 'Database configuration unavailable.'); return; }
     $('authForm').addEventListener('submit', async event => {
         event.preventDefault();
         $('authSubmit').disabled = true;

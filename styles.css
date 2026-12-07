@@ -208,6 +208,25 @@ button {
     letter-spacing: 1.4px;
 }
 
+.account-badge {
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: inherit;
+    white-space: nowrap;
+}
+.link-button {
+    background: none;
+    border: 0;
+    padding: 0;
+    margin-top: 8px;
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
+    opacity: .85;
+}
 .topbar-right,
 .connection {
     display: flex;

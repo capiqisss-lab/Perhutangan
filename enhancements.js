@@ -134,6 +134,10 @@ async function enhancedAddDebt(event) {
         $("formMessage").textContent = "Name must be at most 80 characters and note at most 160.";
         return;
     }
+    if (!scopeManages(debt.person) || !scopeManages(changes.person)) {
+        $("formMessage").textContent = "Your account cannot manage this category.";
+        return;
+    }
     const oldDates = new Set(getDebtSchedule(debt).map(item => item.dueDate));
     const newDates = new Set(getDebtSchedule({...debt, ...changes}).map(item => item.dueDate));
     const removedPaidDates = payments.filter(item => String(item.debt_id) === String(debt.id) &&

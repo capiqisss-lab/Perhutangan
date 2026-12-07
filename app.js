@@ -7,8 +7,8 @@
 
 /* SUPABASE CONFIGURATION */
 
-const SUPABASE_URL = "https://ixcvfcismkqwjpubbbpm.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_fitSTYwCaLGS9lQXonwQJw_liwfZLi3";
+const SUPABASE_URL = window.NEXUS_SUPABASE_URL;
+const SUPABASE_ANON_KEY = window.NEXUS_SUPABASE_KEY;
 
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
@@ -299,8 +299,9 @@ async function loadData() {
         if (paymentResult.error) throw paymentResult.error;
 
         if (!await requireFinanceSession()) return false;
-        debts = debtResult.data || [];
-        payments = paymentResult.data || [];
+        debts = MembershipCore.filterRows(financeScope, debtResult.data || []);
+        const allowedDebtIds = new Set(debts.map(row => String(row.id)));
+        payments = MembershipCore.filterByParent(financeScope, paymentResult.data || [], allowedDebtIds);
 
         setConnectionStatus("Connected", "connected");
 
@@ -594,6 +595,8 @@ function renderSelectedDatePayments() {
 
 async function setPaymentStatus(debtId, dueDate, paid) {
     if (!financeReady || !await requireFinanceSession()) return;
+    const parentDebt = debts.find(item => String(item.id) === String(debtId));
+    if (!parentDebt || !scopeManages(parentDebt.person)) return;
     const existing = payments.find(item =>
         String(item.debt_id) === String(debtId) &&
         String(item.due_date).slice(0, 10) === dueDate
@@ -959,6 +962,11 @@ async function addDebt(event) {
         return;
     }
 
+    if (!scopeManages(person)) {
+        $("formMessage").textContent = "Your account cannot manage this category.";
+        return;
+    }
+
     savingDebt = true;
     $("saveDebtButton").disabled = true;
     $("saveDebtButton").textContent = "Saving...";
@@ -1008,6 +1016,7 @@ async function deleteDebt(debtId) {
     );
 
     if (!debt) return;
+    if (!scopeManages(debt.person)) return;
 
     const confirmed = window.confirm(
         `Delete "${debt.name}" and all its payment records?\n\nThis cannot be undone.`

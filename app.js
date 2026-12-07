@@ -1213,4 +1213,5 @@ document.addEventListener("DOMContentLoaded", () => {
     $("firstDueDate").value = dateKey(new Date());
     updateEstimatedTotal();
     initializeFinanceAuth();
+    startFinanceRefresh();
 });

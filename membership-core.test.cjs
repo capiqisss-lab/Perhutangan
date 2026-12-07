@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const core = require("./membership-core.js");
 
 const CAPIQ = "79d587ef-991e-453e-b223-c766097a8dcd";
-const EISYA = "11111111-1111-4111-8111-111111111111";
+const EISYA = "848f563e-3467-46d6-9899-987298edf195";
 
 test("normalizes legacy category labels", () => {
   assert.equal(core.normalize("Eisya"), "Baby");
@@ -23,14 +23,24 @@ test("owner scope allows and manages all three categories", () => {
   }
 });
 
-test("restricted member manages Baby and Everyone only", () => {
+test("EISYA scope manages all three categories equally (admin is server-side only)", () => {
   const scope = core.buildScope(EISYA, [
+    { person: "Sayang", can_manage: true }, { person: "Baby", can_manage: true }, { person: "Everyone", can_manage: true },
+  ]);
+  for (const person of ["Sayang", "Baby", "Everyone"]) {
+    assert.equal(core.allows(scope, person), true, person + " read");
+    assert.equal(core.manages(scope, person), true, person + " write");
+  }
+});
+
+test("partial scope still denies categories without a membership row", () => {
+  const partial = core.buildScope("22222222-2222-4222-8222-222222222222", [
     { person: "Baby", can_manage: true }, { person: "Everyone", can_manage: true },
   ]);
-  assert.equal(core.allows(scope, "Sayang"), false);
-  assert.equal(core.manages(scope, "Sayang"), false);
-  assert.equal(core.allows(scope, "Baby"), true);
-  assert.equal(core.manages(scope, "Everyone"), true);
+  assert.equal(core.allows(partial, "Sayang"), false);
+  assert.equal(core.manages(partial, "Sayang"), false);
+  assert.equal(core.allows(partial, "Baby"), true);
+  assert.equal(core.manages(partial, "Everyone"), true);
 });
 
 test("no memberships means no access (fail closed)", () => {

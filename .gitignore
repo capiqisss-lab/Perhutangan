@@ -1,0 +1,2 @@
+# Deployment-injected configuration - supplied by the deployment, never committed.
+config.local.js

@@ -8,6 +8,9 @@
     <title>Perhutangan ♡</title>
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Explicit production deployment config (NEXUS mode), then optional gitignored local override. Absent both = config.js legacy fallback. -->
+    <script src="config.production.js" onerror="void 0"></script>
+    <script src="config.local.js" onerror="void 0"></script>
     <script src="config.js"></script>
     <script src="app.js" defer></script>
     <script src="enhancements.js" defer></script>

@@ -3,11 +3,21 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { resolveNexusConfig } = require("./config.js");
 
-test("legacy mode keeps the current production backend", () => {
+test("no legacy fallback: unset mode fails closed with nothing connected", () => {
   const resolved = resolveNexusConfig({});
-  assert.equal(resolved.database, "legacy");
-  assert.match(resolved.url, /ixcvfcismkqwjpubbbpm/);
-  assert.equal(resolved.error, "");
+  assert.equal(resolved.database, "nexus");
+  assert.equal(resolved.url, "");
+  assert.equal(resolved.key, "");
+  assert.match(resolved.error, /missing or invalid/);
+});
+
+test("no legacy fallback: legacy mode is rejected even with old credentials", () => {
+  const resolved = resolveNexusConfig({ NEXUS_DATABASE: "legacy",
+    NEXUS_SUPABASE_URL: "https://ixcvfcismkqwjpubbbpm.supabase.co",
+    NEXUS_SUPABASE_KEY: "sb_publishable_example_key_value" });
+  assert.equal(resolved.url, "");
+  assert.equal(resolved.key, "");
+  assert.match(resolved.error, /missing or invalid/);
 });
 
 test("nexus mode uses the provided canonical project", () => {

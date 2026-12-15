@@ -5,6 +5,7 @@
   else root.KaChingWorkspace = api;
 })(typeof self !== "undefined" ? self : globalThis, function() {
   "use strict";
+  const PROJECT_ORIGIN = "https://srylmabptotkxfsyrtgd.supabase.co";
   const providerNames = Object.freeze({
     atomepaylater:"Atome PayLater", atomeloan:"Atome Loan", atomecard:"Atome Card",
     spaylater:"SPayLater", sloan:"SLoan", tiktokpaylater:"TikTok PayLater",
@@ -80,7 +81,7 @@
     return {identity:user.id,scope:source.scope,commitments:snapshot(source),rows,activity};
   }
   function config(value) {
-    if(!value || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(value.url||"") || typeof value.key!=="string") return null;
+    if(!value || value.url!==PROJECT_ORIGIN || typeof value.key!=="string") return null;
     const key=value.key;
     try {
       if(/^sb_publishable_[\w-]{16,}$/.test(key)) return {url:value.url,key};
@@ -90,5 +91,5 @@
     } catch {}
     return null;
   }
-  return Object.freeze({load,snapshot,addMonthsClamped,amountCents,filterLedger,config});
+  return Object.freeze({load,snapshot,addMonthsClamped,amountCents,filterLedger,config,PROJECT_ORIGIN});
 });

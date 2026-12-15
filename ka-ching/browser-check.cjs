@@ -3,7 +3,7 @@ const http=require('node:http'), fs=require('node:fs'), path=require('node:path'
 const {chromium}=require(process.env.PLAYWRIGHT_CORE_PATH||'playwright-core');
 const root=path.resolve(__dirname,'..');
 const fixture=String.raw`
-window.KA_CHING_CONFIG={url:"https://ka-ching-fixture.supabase.co",key:"sb_publishable_fixture0000000000"};
+window.KA_CHING_CONFIG={url:"https://srylmabptotkxfsyrtgd.supabase.co",key:"sb_publishable_fixture0000000000"};
 window.supabase={createClient(){
  let eventHandler, session=JSON.parse(sessionStorage.getItem("fixture-auth")||"null");
  const a={id:"fixture-owner"}, b={id:"fixture-other"};

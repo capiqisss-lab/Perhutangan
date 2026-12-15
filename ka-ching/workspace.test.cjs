@@ -38,10 +38,12 @@ test("strictly scopes membership, parent, history and owner ledger",async()=>{
  assert.deepEqual(calls,[["finance_profile_memberships","user_id","mine"],["finance_profile_memberships","user_id","mine"],["finance_ledgers","owner_id","mine"]]);
 });
 test("privileged keys and non-Supabase URLs rejected",()=>{
- const url="https://testproject.supabase.co";
+ const url=kc.PROJECT_ORIGIN;
  assert.equal(kc.config({url,key:"sb_secret_not-a-real-test-secret"}),null);
  assert.equal(kc.config({url:"https://testproject.supabase.co.invalid",key:"sb_publishable_mock_00000000000"}),null);
  assert.ok(kc.config({url,key:"sb_publishable_mock_00000000000"}));
+ assert.equal(kc.config({url:"https://ixcvfcismkqwjpubbbpm.supabase.co",key:"sb_publishable_mock_00000000000"}),null);
+ assert.equal(kc.config({url:"https://unrelated.supabase.co",key:"sb_publishable_mock_00000000000"}),null);
 });
 test("stored ledger never repurposes nonfinance rows",()=>{
  const income={id:"x",title:"fixture",section:"Finance",kind:"Income",amount:12.34,date:"2028-01-01"};

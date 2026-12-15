@@ -18,6 +18,7 @@
     }));
     const [state,setState]=useState({status:client?"checking":"unconfigured"});
     const seq=useRef(0);
+    const expires=useRef(0);
     async function reload({clear=true}={}) {
       const version=++seq.current;
       if(clear) setState({status:"checking"});
@@ -26,7 +27,7 @@
         if(version!==seq.current) return;
         if(error||!data?.session) {setState({status:"signed-out"});return;}
         const dataSet=await KaChingWorkspace.load(client,MembershipCore,KaChingData);
-        if(version===seq.current) setState({status:"ready",data:dataSet});
+        if(version===seq.current) {expires.current=Date.now()+60_000;setState({status:"ready",data:dataSet});}
       } catch {
         if(version===seq.current) setState({status:"error"});
       }
@@ -40,7 +41,10 @@
         if(event==="SIGNED_OUT") {++seq.current;setState({status:"signed-out"});return;}
         timer=setTimeout(()=>{if(active)void reload();},0);
       });
-      return ()=>{active=false;++seq.current;clearTimeout(timer);subscription.unsubscribe();};
+      function revalidate(){ if(active && document.visibilityState==="visible" && expires.current && Date.now()>=expires.current){expires.current=0;void reload();} }
+      document.addEventListener("visibilitychange", revalidate);
+      window.addEventListener("focus",revalidate);
+      return ()=>{active=false;++seq.current;clearTimeout(timer);subscription.unsubscribe();document.removeEventListener("visibilitychange",revalidate);window.removeEventListener("focus",revalidate);};
     },[client]);
     async function login(event) {
       event.preventDefault();

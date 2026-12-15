@@ -49,6 +49,7 @@ test("stored ledger never repurposes nonfinance rows",()=>{
  const income={id:"x",title:"fixture",section:"Finance",kind:"Income",amount:12.34,date:"2028-01-01"};
  assert.deepEqual(kc.filterLedger([income,{...income,section:"Personal"},null]),[income]);
  assert.throws(()=>kc.filterLedger([{...income,amount:12.345}]));
+ assert.throws(()=>kc.filterLedger([income,{...income}]),/Duplicate ledger row/);
 });
 
 test("pagination reads beyond a short backend page and limits payment lookups",async()=>{

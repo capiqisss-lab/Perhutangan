@@ -52,10 +52,13 @@
   const ledgerKinds = new Set(["Opening balance","Income","Expense","Debt repayment","Budget","Daily budget","Savings goal"]);
   function filterLedger(entries) {
     if (!Array.isArray(entries)) throw Error("Invalid ledger data");
+    const seen=new Set();
     return entries.filter(row=>row && row.section==="Finance" && ledgerKinds.has(row.kind)).map(row=>{
       if(typeof row.id!=="string"||typeof row.title!=="string"||!Number.isFinite(row.amount)||row.amount<0||
         (row.date && !validDate(row.date))) throw Error("Invalid ledger row");
       amountCents(row.amount);
+      if(seen.has(row.id))throw Error("Duplicate ledger row");
+      seen.add(row.id);
       return row;
     });
   }

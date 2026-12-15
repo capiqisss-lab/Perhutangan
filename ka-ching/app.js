@@ -428,8 +428,9 @@ const categoryIcons = {
     income: CircleCheck,
 };
 function CategoryIcon({ category, size = 17 }) {
-    const Icon = categoryIcons[category.trim().toLowerCase()] ?? Tag;
-    return React.createElement(Icon, { size: size, "aria-hidden": "true" });
+    const key=String(category || "").trim().toLowerCase();
+    const Icon = Object.hasOwn(categoryIcons,key) ? categoryIcons[key] : Tag;
+    return React.createElement(typeof Icon === "function" ? Icon : Tag, { size: size, "aria-hidden": "true" });
 }
 function TransactionList({ rows, remove, edit }) {
     if (!rows.length)
@@ -577,6 +578,7 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                         "\u2019s finance workspace"))),
             React.createElement("div", { className: "route-stage", key: view },
                 view === "To Buy" && React.createElement(ToBuy, {identity:bundle.identity}),
+                hostedReadOnly && bundle.rows !== null && ["Wallets","Payments","Budgets","Goals"].includes(view) && React.createElement("p",{className:"muted",role:"status"},"Existing finance records are read-only in this build."),
                 bundle.rows === null && !["Commitments","To Buy","Settings"].includes(view) && React.createElement("p",{role:"status",className:"panel kach-panel"},"Wallet ledger unavailable. Open Commitments to see your debts and instalments."),
                 notice && React.createElement("p", { role: "status", className: "kach-feedback" }, notice),
                 error && !addOpen && React.createElement("p", { role: "alert", className: "kach-error" }, error),
@@ -690,7 +692,7 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                                 React.createElement(WalletCards, { size: 22, "aria-hidden": "true" }),
                                 React.createElement("h2", null, wallet),
                                 React.createElement("strong", { className: "kach-balance" }, money(finance.balances[wallet])),
-                                React.createElement("form", { className: "kach-inline", onSubmit: event => saveOpening(event, wallet) },
+                                !hostedReadOnly && React.createElement("form", { className: "kach-inline", onSubmit: event => saveOpening(event, wallet) },
                                     React.createElement("label", null,
                                         "Opening balance (RM)",
                                         React.createElement("input", { name: "opening", type: "number", step: "0.01", min: "-999999999", max: "999999999", defaultValue: opening?.amount ?? 0, required: true })),
@@ -701,8 +703,8 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                     React.createElement("div", { className: "panelhead" },
                         React.createElement("div", null,
                             React.createElement("h2", null, "Money in & out"),
-                            React.createElement("p", null, "Record income or expenses and choose the account it affects.")),
-                        React.createElement("button", { type: "button", className: "control-button primary", onClick: () => { setError(""); setAddOpen(true); } },
+                            React.createElement("p", null, "Review recorded income and expenses by wallet.")),
+                        !hostedReadOnly && React.createElement("button", { type: "button", className: "control-button primary", onClick: () => { setError(""); setAddOpen(true); } },
                             React.createElement(Plus, { size: 16 }),
                             " Add transaction")),
                     React.createElement("div", { className: "kach-inline" },
@@ -716,8 +718,8 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                                 React.createElement("optgroup", { label: "Active accounts" },
                                     React.createElement(WalletOptions, null)),
                                 React.createElement("optgroup", { label: "Archived history" }, archivedWallets.map(account => React.createElement("option", { key: account }, account)))))),
-                    React.createElement(TransactionList, { rows: filtered, remove: deleteTransaction, edit: row => { setEditingTransaction(row); setError(""); setAddOpen(true); } })),
-                ready && bundle.rows !== null && view === "Payments" && React.createElement("section", { className: "panel activitypanel kach-panel", "aria-labelledby": "transaction-inbox-title" },
+                    React.createElement(TransactionList, { rows: filtered, remove: hostedReadOnly ? undefined : deleteTransaction, edit: hostedReadOnly ? undefined : row => { setEditingTransaction(row); setError(""); setAddOpen(true); } })),
+                !hostedReadOnly && ready && bundle.rows !== null && view === "Payments" && React.createElement("section", { className: "panel activitypanel kach-panel", "aria-labelledby": "transaction-inbox-title" },
                     React.createElement("div", { className: "panelhead" },
                         React.createElement("div", null,
                             React.createElement("h2", { id: "transaction-inbox-title" }, "Incoming transaction review"),
@@ -1059,21 +1061,21 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                                     React.createElement("p", null, "Active accounts at the end of each day"))),
                             React.createElement(BalanceLine, { finance: finance, balance: totalBalance })),
                         React.createElement(SpendingPanel, { finance: finance }))),
-                ready && view === "Budgets" && React.createElement("div", { className: "metrics" }, [
+                ready && bundle.rows !== null && view === "Budgets" && React.createElement("div", { className: "metrics" }, [
                     ["Spent this month", finance.spending, "Recorded expenses"],
                     ["Monthly budget", finance.budgets.reduce((total, budget) => total + budget.amount, 0), "Current budget limits"],
-                    ["Daily remaining", finance.dailyBudgetRemaining ?? 0,
-                        finance.dailyBudget === null ? "Set a daily limit below" : "Resets each day · may go below zero"],
+                    ["Daily remaining", finance.dailyBudgetRemaining,
+                        finance.dailyBudget === null ? "No daily limit recorded" : "Resets each day · may go below zero"],
                     ["Safe to spend", finance.safeToSpend, "Today"],
                 ].map(([label, value, note], index) => React.createElement("div", { className: "metric metric" + index, key: label },
                     React.createElement("small", null, label),
                     React.createElement("strong", null,
-                        React.createElement(AnimatedValue, { value: money(Number(value)) })),
+                        React.createElement(AnimatedValue, { value: value === null ? "Not recorded" : money(Number(value)) })),
                     React.createElement("span", null, note)))),
                 ready && bundle.rows !== null && (view === "Budgets" || view === "Goals") && React.createElement(React.Fragment, null,
                     React.createElement("section", { className: "panel kach-panel" },
                         React.createElement("h2", null, view === "Budgets" ? "Monthly budgets" : "Savings goals"),
-                        view === "Budgets" && React.createElement("form", { className: "kach-inline daily-budget-form", onSubmit: saveDailyBudget },
+                        !hostedReadOnly && view === "Budgets" && React.createElement("form", { className: "kach-inline daily-budget-form", onSubmit: saveDailyBudget },
                             React.createElement("label", null,
                                 "Daily spending limit (RM)",
                                 React.createElement("input", { key: finance.dailyBudget ?? "unset", name: "dailyLimit", type: "number", min: "0.01", max: "999999999", step: "0.01", defaultValue: finance.dailyBudget ?? "", required: true })),
@@ -1128,7 +1130,7 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                                     * 100))),
                                 "% of daily allowance remaining"),
                             React.createElement("small", null, "Your limit stays saved. Daily spending calculations reset at midnight."))),
-                        React.createElement("form", { className: "kach-inline", key: view, onSubmit: event => savePlan(event, view === "Budgets" ? "Budget" : "Savings goal") },
+                        !hostedReadOnly && React.createElement("form", { className: "kach-inline", key: view, onSubmit: event => savePlan(event, view === "Budgets" ? "Budget" : "Savings goal") },
                             React.createElement("label", null,
                                 view === "Budgets" ? "Budget category" : "Goal name",
                                 React.createElement("input", { name: "title", maxLength: 120, required: true })),

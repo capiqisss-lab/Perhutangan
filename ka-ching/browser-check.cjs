@@ -74,6 +74,7 @@ const server=http.createServer((req,res)=>{
      await nav(name);
      await page.getByRole('heading',{name,exact:true,level:1}).waitFor();
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+name+' at '+width);
+     if(name==='Payments'){ assert.equal(await page.getByRole('button',{name:'Add transaction',exact:true}).count(),0);assert.equal(await page.getByText('Incoming transaction review',{exact:true}).count(),0); }
      if(name==='Wallets'){
        const card=page.getByRole('button',{name:'Flip Maybank wallet card',exact:true});
        await card.click();

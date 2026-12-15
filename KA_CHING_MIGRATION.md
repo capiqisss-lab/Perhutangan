@@ -27,3 +27,10 @@ The existing shared ledger save operation replaces an account's full entry array
 - Live catalog and database backup: BLOCKED. The configured project was identified; browser dashboard requires owner sign-in. ka-ching/verify-live-catalog.sql reads catalog metadata only and has not been run against the hosted database. Check the existing backup's status/date in the dashboard; do not create or transfer a backup without authorization.
 - Vercel account access verified, but no dedicated project or protected Preview has been verified. Do not deploy to a different project's environment or publish the incomplete app. GitHub Pages remains on main. No schema/permission change, GitHub push, or deployment in this checkpoint.
 - Rollback: the live website has not changed. The feature branch baseline is e223d4b; ignore the local candidate or revert its local commits. There is no database rollback because no hosted write was made.
+
+## Database access and paging follow-up
+
+- Signed in to Supabase Dashboard, but the verified project returned "You do not have access to this project". Live permission policies, financial aggregates and database backup integrity remain BLOCKED. The source backup does not stand in for a database backup. No live SQL or data changes were attempted.
+- The read-only adapter now reads pages using deterministic ordering, limits payment queries to allowed debt IDs, and rechecks the account and memberships before releasing data to the UI. Missing access or excessive result size fails closed.
+- Local checks: 26 unit tests and synthetic browser checks at 390, 768 and 1440 px passed. The new write models remain synthetic; do not treat them as verified cloud persistence.
+- A development-branch checkpoint is not a production release. Do not update the Pages source or bind a hosted Preview to financial records until the live access checks pass.

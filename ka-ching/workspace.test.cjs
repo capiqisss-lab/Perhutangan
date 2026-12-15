@@ -27,7 +27,7 @@ test("strictly scopes membership, parent, history and owner ledger",async()=>{
  const calls=[];
  const client={auth:{getUser:async()=>({data:{user:{id:"mine"}}})},from(table){
  const q={select(){return q},order(){return q},limit(){return q},eq(...args){calls.push([table,...args]);return q},
- maybeSingle(){return q},then(fn){return Promise.resolve(fn({data:data[table]}))}};
+ in(){return q},range(from,to){return Promise.resolve({data:data[table].slice(from,to+1)})},maybeSingle(){return q},then(fn){return Promise.resolve(fn({data:data[table]}))}};
  return q;
  }};
  const result=await kc.load(client,core,debt);
@@ -35,7 +35,7 @@ test("strictly scopes membership, parent, history and owner ledger",async()=>{
  assert.deepEqual(result.commitments.records.map(x=>x.id),["a"]);
  assert.deepEqual(result.activity.map(x=>x.id),["x"]);
  assert.equal(result.rows,null);
- assert.deepEqual(calls,[["finance_profile_memberships","user_id","mine"],["finance_ledgers","owner_id","mine"]]);
+ assert.deepEqual(calls,[["finance_profile_memberships","user_id","mine"],["finance_profile_memberships","user_id","mine"],["finance_ledgers","owner_id","mine"]]);
 });
 test("privileged keys and non-Supabase URLs rejected",()=>{
  const url="https://testproject.supabase.co";
@@ -47,4 +47,21 @@ test("stored ledger never repurposes nonfinance rows",()=>{
  const income={id:"x",title:"fixture",section:"Finance",kind:"Income",amount:12.34,date:"2028-01-01"};
  assert.deepEqual(kc.filterLedger([income,{...income,section:"Personal"},null]),[income]);
  assert.throws(()=>kc.filterLedger([{...income,amount:12.345}]));
+});
+
+test("pagination reads beyond a short backend page and limits payment lookups",async()=>{
+ const debts=Array.from({length:401},(_,i)=>({...row,id:"fixture-"+i}));
+ const payments=[{debt_id:"fixture-400",paid:true,due_date:row.first_due_date}];
+ const groups=[];
+ const client={auth:{getUser:async()=>({data:{user:{id:"mine"}}})},from(table){
+   let group;
+   const q={select(){return q},order(){return q},eq(){return q},in(col,ids){assert.equal(col,"debt_id");group=ids;return q},
+    range(start,end){const rows=table==="debts"?debts:payments.filter(p=>group.includes(p.debt_id));if(table==="debt_payments")groups.push(group.length);return Promise.resolve({data:rows.slice(start,Math.min(end+1,start+37))})},
+    then(fn){return Promise.resolve(fn({data:[{person:"Sayang",can_manage:false}]}))}};
+   return q;
+ }};
+ const result=await debt.load(client,core);
+ assert.equal(result.debts.length,401);
+ assert.equal(result.payments.length,1);
+ assert.ok(groups.every(n=>n<=60));
 });

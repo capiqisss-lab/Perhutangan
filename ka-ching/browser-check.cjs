@@ -26,7 +26,7 @@ window.supabase={createClient(){
     },
     from(table){
       const value=table==="finance_profile_memberships" && session?.user.id===b.id?[]:data[table];
-      const q={select(){return q},order(){return q},limit(){return q},eq(){return q},maybeSingle(){return q},
+      const q={select(){return q},order(){return q},limit(){return q},eq(){return q},maybeSingle(){return q},in(){return q},range(from,to){return Promise.resolve({data:value.slice(from,to+1),error:null});},
         then(callback){return Promise.resolve(callback({data:value,error:null}));}};
       return q;
     }

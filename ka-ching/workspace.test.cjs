@@ -35,7 +35,7 @@ test("strictly scopes membership, parent, history and owner ledger",async()=>{
  assert.deepEqual(result.commitments.records.map(x=>x.id),["a"]);
  assert.deepEqual(result.activity.map(x=>x.id),["x"]);
  assert.equal(result.rows,null);
- assert.deepEqual(calls,[["finance_profile_memberships","user_id","mine"],["finance_profile_memberships","user_id","mine"],["finance_ledgers","owner_id","mine"]]);
+ assert.deepEqual(calls.map(JSON.stringify).sort(),[["finance_profile_memberships","user_id","mine"],["finance_profile_memberships","user_id","mine"],["finance_ledgers","owner_id","mine"]].map(JSON.stringify).sort());
 });
 test("privileged keys and non-Supabase URLs rejected",()=>{
  const url=kc.PROJECT_ORIGIN;

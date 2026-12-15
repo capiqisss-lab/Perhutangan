@@ -65,23 +65,24 @@
   async function load(client, core, debts) {
     const user=await readUser(client);
     if(!user) throw Error("Sign in required");
-    const source=await debts.load(client,core);
-    if (source.scope.userId!==user.id) throw Error("Session changed");
-    const ids=new Set(source.debts.map(debt=>String(debt.id)));
-    const [ledger,history]=await Promise.all([
+    const [source,ledger,history]=await Promise.all([
+      debts.load(client,core),
       client.from("finance_ledgers").select("owner_id,entries").eq("owner_id",user.id).maybeSingle(),
       // Limit the requested columns; old_data/new_data may contain unrelated personal fields.
       client.from("debt_history").select("id,debt_id,action,created_at").order("created_at",{ascending:false}).limit(100)
     ]);
+    if (source.scope.userId!==user.id) throw Error("Session changed");
+    const ids=new Set(source.debts.map(debt=>String(debt.id)));
     const current=await readUser(client);
     if(current?.id!==user.id) throw Error("Session changed");
-    const rows=ledger.error || (ledger.data && ledger.data.owner_id!==user.id)?null:
-      (ledger.data?filterLedger(ledger.data.entries):null);
+    let rows=null;
+    let ledgerStatus=ledger.error || (ledger.data && ledger.data.owner_id!==user.id)?"unavailable":ledger.data?"available":"not-shared";
+    if(ledgerStatus==="available"){try{rows=filterLedger(ledger.data.entries);}catch{ledgerStatus="unavailable";}}
     const activity=history.error?null:(history.data||[]).filter(row=>ids.has(String(row.debt_id))).map(row=>({
       id:String(row.id),debtId:String(row.debt_id),action:String(row.action),occurredAt:row.created_at,
       debtName:source.debts.find(debt=>String(debt.id)===String(row.debt_id))?.name||"Commitment"
     }));
-    return {identity:user.id,scope:source.scope,commitments:snapshot(source),rows,activity};
+    return {identity:user.id,scope:source.scope,commitments:snapshot(source),rows,ledgerStatus,activity};
   }
   function config(value) {
     if(!value || value.url!==PROJECT_ORIGIN || typeof value.key!=="string") return null;

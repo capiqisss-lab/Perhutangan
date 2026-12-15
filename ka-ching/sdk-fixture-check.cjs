@@ -32,6 +32,7 @@ const server=http.createServer((req,res)=>{
    for(const [i,fixture] of fixtureUsers.entries()){
     const ctx=await browser.newContext({viewport:{width:390,height:844},reducedMotion:"reduce",serviceWorkers:"block"});
     const requests=[], failedPaths=[];
+    let finishSignIn;const holdSignIn=new Promise(resolve=>{finishSignIn=resolve;});
     await ctx.route("**/*",async route=>{
       const req=route.request(),u=new URL(req.url());
       if(u.origin===origin)return route.continue();
@@ -43,6 +44,7 @@ const server=http.createServer((req,res)=>{
       requests.push(method+" "+api);
       const who=tokens.get((req.headers().authorization||"").replace(/^Bearer /,""));
       if(method==="POST" && api==="/auth/v1/token"){
+        await holdSignIn;
         const entered=req.postDataJSON();
         const user=fixtureUsers.find(x=>x.email===entered.email && entered.password==="fixture-password-only");
         if(!user)return send(400,{message:"Invalid fixture credentials",error_code:"invalid_credentials"});
@@ -57,7 +59,7 @@ const server=http.createServer((req,res)=>{
         finance_profile_memberships:[{person:own.person,can_manage:owner},{person:"Everyone",can_manage:true}],
         debts:[own,fixtureDebit.shared],
         debt_payments:[],
-        finance_ledgers:[{owner_id:who.id,entries:[{id:"balance",section:"Finance",kind:"Opening balance",title:"Local fixture",account:"Maybank",amount:150.5,date:"2026-12-01"}]}],
+        finance_ledgers:owner?[{owner_id:who.id,entries:[{id:"balance",section:"Finance",kind:"Opening balance",title:"Local fixture",account:"Maybank",amount:150.5,date:"2026-12-01"}]}]:[],
         debt_history:[]
       };
       const table=api.replace("/rest/v1/","");
@@ -75,7 +77,10 @@ const server=http.createServer((req,res)=>{
     await page.getByLabel("Email",{exact:true}).fill(fixture.email);
     await page.getByLabel("Password",{exact:true}).fill("fixture-password-only");
     await page.getByRole("button",{name:"Sign in",exact:true}).click();
+    await page.getByRole("status").getByText("Signing in securely",{exact:false}).waitFor();
+    finishSignIn();
     await page.getByRole("heading",{level:1,name:"Overview",exact:true}).waitFor();
+    if(i===1)await page.getByText("No personal wallet ledger is available",{exact:false}).waitFor();
     await page.getByRole("navigation",{name:"Mobile finance navigation"}).getByRole("button",{name:"Commitments",exact:true}).click();
     await page.getByRole("button",{name:"Debts",exact:true}).click();
     await page.getByText(i===0?"Owner fixture only":"Partner fixture only",{exact:false}).first().waitFor();

@@ -1,0 +1,22 @@
+# Ka-Ching full-write roadmap and review boundary
+
+Base c976787. Capiq Development is the only backend. The hosted site is unchanged. This candidate is **NO-GO** for a full financial-management release.
+
+| Feature | Current implementation | Existing database / remaining implementation |
+| --- | --- | --- |
+| Sign-in, session, profile selector and layouts | Functional against fixtures, live app acceptance pending | Existing Auth and finance membership. Add bounded loading and retry; do not make EISYA an administrator to fix loading. |
+| Existing debts and PayLater instalment schedules | Read-only | Existing debts and payment tables cover fixed instalment plans. Debt create/edit should use server-validated membership and revision checks. Do not rewrite paid schedules: require a forward-only amendment or a new plan. Protect delete/archive behavior. No such write endpoint is enabled. |
+| Record a payment with evidence | Read-only in live-connected build; isolated action tested | Review `audited-debt-payment.sql` and `payment-actions.cjs`. One atomic, idempotent Mark Paid RPC validates manager membership, schedule index and the expected due date, then logs the actual transition. This is not full payment correction/refund functionality. Legacy direct payment actions remain outside this audit path; any change to them needs separate approval. |
+| Wallet balances and transactions | Read-only | Read the existing personal ledger under its owner policy. It is not a shared workspace, so EISYA will not receive CAPIQ's private ledger. For shared financial activity plan an additive double-entry or append-only transaction store: exact MYR sen, wallet/profile ownership, atomic transfers, stable per-action idempotency and reversals, never replace the legacy ledger array. No current wallet/transaction writes are enabled. |
+| PayLater management | Read-only schedules; new plans calculated in fixtures | Existing fixed plans can model a single amount and cadence. Variable instalments, explicit fees, plan balances and corrections need a dedicated validated schedule, linked payment records and approved transactional endpoints. |
+| Recurring commitments, budgets, savings | Read-only existing ledger where present; isolated calculation models and SQL draft | `independent-items.sql` adds typed owner-only records. Wire CRUD after review; goals need contribution tracking, recurring items need occurrence IDs/timezone semantics, monthly budgets need month/category constraints and conflict handling. No scheduler, automated transfers, or real writes are enabled. |
+| To Buy | Browser-local | Owner-only cloud table proposed in `independent-items.sql`. Do not auto-import browser data, reset another account's list or mark purchases as transactions. |
+| Realtime and shared access | Unimplemented | Authorize a profile-bound scope, publish only explicitly approved tables, subscribe with real RLS/session checks, invalidate and refetch on membership revocation, use ordered/idempotent changes. The owner-only table proposal intentionally does not grant cross-account access. |
+| NEXUS compatibility | Existing database shared, no independent proof of all live flows | Share stable finance record IDs and reviewed contracts, not NEXUS sessions or API. No re-import or replicated records. First enable shared read visibility through existing RLS; then coordinate approved atomic mutation contracts on both clients before claiming synchronization. |
+
+## Review and rollout gates
+
+- Review-only SQL has not been applied. No hosted changes, legacy rewrite, public site or Vercel deployment. The proposal files are not packaged in the Pages build.
+- Before approval: get a verified fresh encrypted finance backup; check dependencies and restoration in a private isolated environment. Existing app credentials cannot dump a database; the secure private Windows prompt uses existing authorized Postgres access only.
+- Run the actual migrations on a disposable isolated copy/fixture first. Test both permitted roles, a nonmember, replay, races, stale dates, failure rollback, minor-unit rounding, admin-only boundaries and old-client compatibility. Synthetic JavaScript tests do not prove server-side RLS or transaction semantics.
+- Approve each schema change separately. After approvals, verify on the exact target without experimental writes to real financial records. Require a separate production publication approval for the exact release commit.

@@ -20,7 +20,7 @@ window.supabase={createClient(){
       getSession:async()=>({data:{session}}),
       getUser:async()=>({data:{user:session?.user||null}}),
       onAuthStateChange(callback){eventHandler=callback;queueMicrotask(()=>callback("INITIAL_SESSION"));return{data:{subscription:{unsubscribe(){}}}}},
-      async signInWithPassword({email,password}){if(password!=="synthetic-qa-only")return{error:{message:"wrong"}};
+      async signInWithPassword({email,password}){if(password!=="synthetic-qa-only")return{error:{message:"wrong",status:400}};
         session={user:email==="owner@example.test"?a:b}; sessionStorage.setItem("fixture-auth",JSON.stringify(session));eventHandler("SIGNED_IN");return{}},
       async signOut(){session=null;sessionStorage.removeItem("fixture-auth");eventHandler("SIGNED_OUT");return{}}
     },

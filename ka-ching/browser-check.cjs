@@ -8,7 +8,7 @@ window.supabase={createClient(){
  let eventHandler, session=JSON.parse(sessionStorage.getItem("fixture-auth")||"null");
  const a={id:"fixture-owner"}, b={id:"fixture-other"};
  const data = {
-    finance_profile_memberships:[{person:"Sayang",can_manage:false}],
+    finance_profile_memberships:[{person:"Sayang",can_manage:false},{person:"Everyone",can_manage:true}],
     debts:[{id:"a",person:"Sayang",name:"Fixture private debt",amount:"123.45",months:3,first_due_date:"2028-01-31",debt_type:"spaylater"},
            {id:"b",person:"Baby",name:"Out-of-scope debt",amount:"99.11",months:3,first_due_date:"2028-01-31"}],
     debt_payments:[{debt_id:"a",due_date:"2028-01-31",paid:true}],
@@ -74,10 +74,30 @@ const server=http.createServer((req,res)=>{
      await nav(name);
      await page.getByRole('heading',{name,exact:true,level:1}).waitFor();
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+name+' at '+width);
+     if(name==='Wallets'){
+       const card=page.getByRole('button',{name:'Flip Maybank wallet card',exact:true});
+       await card.click();
+       assert.equal(await card.getAttribute('aria-pressed'),'true');
+       const press={bubbles:true,isPrimary:true,pointerType:'touch',pointerId:21,clientY:100};
+       await card.dispatchEvent('pointerdown',{...press,clientX:180});
+       await card.dispatchEvent('pointermove',{...press,clientX:90});
+       await card.dispatchEvent('pointerup',{...press,clientX:85});
+       await page.getByRole('button',{name:'Flip RHB Bank wallet card',exact:true}).waitFor();
+       await page.getByRole('button',{name:'Previous wallet',exact:true}).click();
+       await card.waitFor();
+       const minimum=await page.locator('.adaptive-nav button:visible').first().evaluate(e=>e.getBoundingClientRect().height);
+       assert.ok(minimum>=48,'navigation target under 48px');
+     }
      if(name==='Commitments'){
        await page.getByRole('button',{name:'Debts',exact:true}).click();
        assert.ok(await page.getByText('Fixture private debt',{exact:false}).count());
-       assert.equal(await page.getByText('Out-of-scope debt').count(),0);
+       assert.equal(await page.getByText("Out-of-scope debt").count(),0);
+       const profiles=page.getByRole("combobox",{name:"Finance profile",exact:true});
+       assert.equal(await profiles.locator("option").count(),3);
+       await profiles.selectOption("Everyone");
+       assert.equal(await page.getByText("Fixture private debt",{exact:false}).count(),0);
+       await profiles.selectOption("Sayang");
+       await page.getByText("Fixture private debt",{exact:false}).first().waitFor();
      }
      if(name==='To Buy'){
        await page.getByLabel('Item name').fill('Synthetic headphones');
@@ -90,6 +110,12 @@ const server=http.createServer((req,res)=>{
        await page.getByText('Synthetic headphones',{exact:true}).waitFor();
      }
    }
+   await page.getByRole("checkbox",{name:"Animations",exact:true}).uncheck();
+   assert.equal(await page.locator(".kach-workspace").getAttribute("data-motion"),"off");
+   await page.reload();
+   await page.getByRole("heading",{name:"Overview",exact:true}).waitFor();
+   assert.equal(await page.locator(".kach-workspace").getAttribute("data-motion"),"off");
+   await nav("Settings");
    await page.getByRole('button',{name:'Sign out',exact:true}).click();
    await submit('nonmember@example.test','synthetic-qa-only');
    await page.getByRole('alert').getByText('Could not verify finance access.',{exact:false}).waitFor();

@@ -154,7 +154,7 @@ function monthCalendarDates(month) {
     return Array.from({ length: 42 }, (_, index) => new Date(firstVisible + index * 86_400_000).toISOString().slice(0, 10));
 }
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
-const motionDisabled = () => Boolean(document.querySelector('.nexus-shell[data-motion="off"]')) || window.matchMedia(reducedMotionQuery).matches;
+const motionDisabled = () => Boolean(document.querySelector('.kach-workspace[data-motion="off"]')) || window.matchMedia(reducedMotionQuery).matches;
 function AnimatedValue({ value, duration = 950 }) {
     const match = value.match(/^([^\d-]*)(-?[\d,]+(?:\.\d+)?)(.*)$/);
     const target = match ? Number(match[2].replace(/,/g, '')) : NaN;
@@ -473,7 +473,13 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
     const [commitmentsConfigured, setCommitmentsConfigured] = useState(true);
     const [commitmentBusy, setCommitmentBusy] = useState(false);
     const [commitmentError, setCommitmentError] = useState("");
-    const [showUmi, setShowUmi] = useState(true);
+    const [selectedProfile, setSelectedProfile] = useState("");
+    const [animation, setAnimation] = useState(()=>{try{return localStorage.getItem("ka-ching:motion:"+bundle.identity)!=="off";}catch{return true;}});
+    const [settingsNote, setSettingsNote] = useState("");
+    const labels={Sayang:"Capiq",Baby:"Eisya",Everyone:"Shared"};
+    const activeProfile=bundle.scope.allowed.includes(selectedProfile)?selectedProfile:"";
+    const profileFilter=(className="kc-profile-filter")=>React.createElement("label",{className},"Finance profile",React.createElement("select",{value:activeProfile,onChange:event=>setSelectedProfile(event.target.value)},React.createElement("option",{value:""},"All permitted profiles"),bundle.scope.allowed.map(person=>React.createElement("option",{key:person,value:person},labels[person]||person))));
+    const changeMotion=event=>{const enabled=event.target.checked;setAnimation(enabled);try{localStorage.setItem("ka-ching:motion:"+bundle.identity,enabled?"on":"off");setSettingsNote("");}catch{setSettingsNote("Browser storage is unavailable. This choice lasts until you close the page.");}};
     const commitmentActivity = bundle.activity??[];
     const [calendarMonth, setCalendarMonth] = useState(() => financeDay().slice(0, 7));
     const [selectedDate, setSelectedDate] = useState(() => financeDay());
@@ -505,14 +511,14 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
     const cloudFinanceReadyRef = useRef(false);
     const cloudFinanceRevisionRef = useRef(null);
     const dialog = useRef(null);
-    const owner = "Account";
+    const owner = "Ka-Ching";
     const now = useClock();
     const commitmentRecords = commitmentSnapshot?.records ?? [];
     const commitmentSummary = summarizeCommitments(commitmentRecords, financeDay(now));
-    const visibleCommitments = showUmi ? commitmentRecords : commitmentRecords.filter(record => !record.isUmi);
+    const visibleCommitments = activeProfile ? commitmentRecords.filter(record => MembershipCore.normalize(record.person)===activeProfile) : commitmentRecords;
+    const visibleDebtNames = new Set(visibleCommitments.map(record=>record.id));
+    const visibleHistory = commitmentActivity.filter(item=>visibleDebtNames.has(item.debtId));
     const visibleCommitmentSummary = summarizeCommitments(visibleCommitments, financeDay(now));
-    const personalCommitmentSummary = summarizeCommitments(commitmentRecords.filter(record => !record.isUmi), financeDay(now));
-    const umiCommitmentSummary = summarizeCommitments(commitmentRecords.filter(record => record.isUmi), financeDay(now));
     const finance = financeSnapshot(rows, now, commitmentSummary.reservedThisMonth);
     const actionablePayments = visibleCommitments.flatMap(record => record.schedule.filter(item => !item.paid).map(item => ({ ...item, provider: record.provider }))).sort((a,b) => a.due.localeCompare(b.due));
     const firstOverdue = actionablePayments.find(item => item.due < finance.today);
@@ -532,7 +538,7 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
         return matchesSearch && matchesStatus && (debtTypeFilter === "all" || record.debtType === debtTypeFilter);
     });
     const filteredDebtGroups = groupCommitments(debtsFiltered);
-    const sorted = [...finance.transactions].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+    const sorted = finance.transactions.filter(row=>row.date && row.date<=finance.today).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
     const filtered = sorted.filter(row => (paymentWallet === "All wallets" || walletFor(row) === paymentWallet)
         && (row.title + " " + (row.notes ?? "") + " " + (row.category ?? "")).toLowerCase().includes(search.trim().toLowerCase()));
     const totalBalance = wallets.reduce((sum, wallet) => sum + finance.balances[wallet], 0);
@@ -548,8 +554,8 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
         el.close(); }, [addOpen]);
     const noop = event => { event?.preventDefault?.(); setError("This candidate does not change your finance records."); };
     const refreshCommitments = () => refresh(), refreshTransactionInbox = noop, reviewCapturedTransaction = noop, addTransaction = noop, saveOpening = noop, saveDailyBudget = noop, savePlan = noop, updateGoal = noop, adjustGoal = noop, changeMonthlyContribution = noop, deleteTransaction = noop, deleteLedgerItem = noop, upload = noop, migrate = noop, download = noop, connectSupabase = noop, disconnectSupabase = noop, addDebt = noop, markAsPaid = noop;
-    return React.createElement("section", { className: "kach-workspace", "aria-labelledby": "kach-title" },
-        React.createElement(MoneyRain, null),
+    return React.createElement("section", { className: "kach-workspace", "data-motion": animation?"on":"off", "aria-labelledby": "kach-title" },
+        animation && React.createElement(MoneyRain, null),
         React.createElement("header", { className: "topbar" },
             React.createElement("div", { className: "finance-identity" },
                 React.createElement("h2", { id: "kach-title", className: "finance-title" }, "Ka-Ching"),
@@ -806,22 +812,7 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                             React.createElement("small", null, "Overdue overall"),
                             React.createElement("strong", null, money(visibleCommitmentSummary.overdue)),
                             React.createElement("span", null, "Unpaid instalments past due"))),
-                    React.createElement("div", { className: "seg", role: "group", "aria-label": "Commitment owner filter" },
-                        React.createElement("button", { type: "button", className: showUmi ? "selected" : "", "aria-pressed": showUmi, onClick: () => setShowUmi(true) }, "All \u00B7 incl. Umi"),
-                        React.createElement("button", { type: "button", className: !showUmi ? "selected" : "", "aria-pressed": !showUmi, onClick: () => setShowUmi(false) }, "Personal only")),
-                    React.createElement("div", { className: "commitment-owner-breakdown" },
-                        React.createElement("article", { className: "panel" },
-                            React.createElement("h3", null, "Personal"),
-                            React.createElement("strong", null, money(personalCommitmentSummary.outstanding)),
-                            React.createElement("small", null,
-                                personalCommitmentSummary.activeOverall,
-                                " active accounts")),
-                        React.createElement("article", { className: "panel" },
-                            React.createElement("h3", null, "Umi"),
-                            React.createElement("strong", null, money(umiCommitmentSummary.outstanding)),
-                            React.createElement("small", null,
-                                umiCommitmentSummary.activeOverall,
-                                " active accounts"))),
+                    profileFilter(),
                     React.createElement("h3", { className: "summary" }, "Coming up \u00B7 next 14 days"),
                     visibleCommitmentSummary.comingUp.length ? visibleCommitmentSummary.comingUp.slice(0, 20).map(item => React.createElement("div", { className: "billrow", key: item.id + ":" + item.number },
                         React.createElement("div", { className: "datebox" },
@@ -855,9 +846,7 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                                 setSelectedDate(next + "-01");
                             } },
                             React.createElement(ChevronRight, { size: 20 }))),
-                    React.createElement("div", { className: "seg", role: "group", "aria-label": "Calendar commitment filter" },
-                        React.createElement("button", { type: "button", className: showUmi ? "selected" : "", "aria-pressed": showUmi, onClick: () => setShowUmi(true) }, "All \u00B7 incl. Umi"),
-                        React.createElement("button", { type: "button", className: !showUmi ? "selected" : "", "aria-pressed": !showUmi, onClick: () => setShowUmi(false) }, "Personal only")),
+                    profileFilter(),
                     React.createElement("div", { className: "commitment-calendar", role: "grid", "aria-label": "Scheduled debt instalments" },
                         ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(day => React.createElement("span", { className: "calendar-weekday", role: "columnheader", key: day }, day)),
                         calendarDates.map(date => {
@@ -898,7 +887,7 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                             React.createElement("div", { className: "txdetails" },
                                 React.createElement("strong", null, item.provider),
                                 React.createElement("small", null,
-                                    item.isUmi ? "Account · Umi" : "Account · Personal",
+                                    labels[MembershipCore.normalize(visibleCommitments.find(record=>record.id===item.debtId)?.person)]||"Permitted profile",
                                     "\u00B7 Instalment ",
                                     item.number),
                                 React.createElement("span", { className: "commitment-status " + (item.paid ? "paid" : item.due < finance.today ? "overdue" : "unpaid") }, item.paid ? (item.localPaid ? "Paid locally" : "Paid") : item.due < finance.today ? "Overdue" : "Unpaid")),
@@ -935,11 +924,7 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                             React.createElement("select", { value: debtTypeFilter, onChange: event => setDebtTypeFilter(event.target.value) },
                                 React.createElement("option", { value: "all" }, "All debt types"),
                                 debtTypes.map(([key, label]) => React.createElement("option", { value: key, key: key }, label)))),
-                        React.createElement("label", null,
-                            "Owner",
-                            React.createElement("select", { value: showUmi ? "all" : "personal", onChange: event => setShowUmi(event.target.value === "all") },
-                                React.createElement("option", { value: "all" }, "All \u00B7 incl. Umi"),
-                                React.createElement("option", { value: "personal" }, "Personal only")))),
+                        profileFilter()),
                     !hostedReadOnly && React.createElement("details", { className: "add-debt-details", id: "add-debt-form" },
                         React.createElement("summary", { className: "control-button primary" },
                             React.createElement(Plus, { size: 16 }),
@@ -982,8 +967,7 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                         const activeIds = new Set(unpaid.map(item => item.debtId));
                         const monthlyAmount = group.records.filter(record => activeIds.has(record.id))
                             .reduce((sum, record) => sum + Math.round(record.monthlyAmount * 100), 0) / 100;
-                        const owners = new Set(group.records.map(record => record.isUmi ? "Umi" : "Personal"));
-                        const ownerLabel = owners.size > 1 ? "Personal + Umi" : [...owners][0] ?? "Personal";
+                        const ownerLabel = [...new Set(group.records.map(record=>labels[MembershipCore.normalize(record.person)]||"Permitted profile"))].join(" + ");
                         const names = [...new Set(group.records.map(record => record.name).filter((name) => Boolean(name)))];
                         return React.createElement("article", { className: "panel pot debt-progress-card", key: group.key },
                             React.createElement("div", { className: "potvisual", "aria-label": progress + "% of debt repaid" },
@@ -1044,7 +1028,7 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                             React.createElement("h2", null, "Debt history"),
                             React.createElement("p", null, "Latest available entries for debts you can access.")),
                         React.createElement(CircleCheck, { size: 23, "aria-hidden": "true" })),
-                    commitmentActivity.length ? React.createElement("div",{className:"commitment-history"},commitmentActivity.map(item=>React.createElement("article",{className:"transaction",key:item.id},React.createElement("div",{className:"txdetails"},React.createElement("strong",null,item.debtName),React.createElement("small",null,item.action.replaceAll("_"," ") + " · " + new Date(item.occurredAt).toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur"})))))) : React.createElement("p",null,bundle.activity===null?"History could not be verified.":"No matching history entries.")),
+                    visibleHistory.length ? React.createElement("div",{className:"commitment-history"},visibleHistory.map(item=>React.createElement("article",{className:"transaction",key:item.id},React.createElement("div",{className:"txdetails"},React.createElement("strong",null,item.debtName),React.createElement("small",null,item.action.replaceAll("_"," ") + " · " + new Date(item.occurredAt).toLocaleString("en-MY",{timeZone:"Asia/Kuala_Lumpur"})))))) : React.createElement("p",null,bundle.activity===null?"History could not be verified.":"No matching history entries.")),
                 ready && bundle.rows !== null && view === "Insights" && React.createElement(React.Fragment, null,
                     React.createElement("div", { className: "metrics insight-metrics" },
                         React.createElement("div", { className: "metric metric1" },
@@ -1257,7 +1241,7 @@ function LocalFinanceWorkspace({ view, setView, addOpen, setAddOpen, hostedReadO
                                             React.createElement("input", { name: "monthlyContribution", type: "number", min: "0", max: "999999999", step: "0.01", defaultValue: goal.monthlyContribution ?? 0, required: true })),
                                         React.createElement("button", { className: "control-button primary", disabled: busy }, "Save goal")))));
                     }))),
-                view === "Settings" && React.createElement("section",{className:"panel kach-panel"},React.createElement("h2",null,"Ka-Ching account"),React.createElement("p",null,"Connected to your existing finance account. This candidate does not change Supabase records."),React.createElement("div",{className:"kach-inline"},React.createElement("button",{type:"button",className:"control-button",onClick:()=>refresh()},"Refresh records"),React.createElement("button",{type:"button",className:"control-button",onClick:signOut},"Sign out"))))),
+                view === "Settings" && React.createElement("section",{className:"panel kach-panel"},React.createElement("h2",null,"Ka-Ching account"),React.createElement("p",null,"Your existing finance records are read-only here."),profileFilter(),React.createElement("p",null,activeProfile?(bundle.scope.manageable.includes(activeProfile)?"This profile has management permission. Editing legacy records stays disabled.":"Your access to this profile is view-only."):"Switching profile filters debts, payments and history. Your wallet ledger stays personal."),React.createElement("label",{className:"kc-toggle"},React.createElement("input",{type:"checkbox",checked:animation,onChange:changeMotion}),"Animations"),settingsNote&&React.createElement("p",{role:"status"},settingsNote),React.createElement("div",{className:"kach-inline"},React.createElement("button",{type:"button",className:"control-button",onClick:()=>refresh()},"Refresh records"),React.createElement("button",{type:"button",className:"control-button",onClick:signOut},"Sign out"))))),
         React.createElement("dialog", { ref: dialog, className: "kach-dialog panel", "aria-labelledby": "kach-dialog-title", onClose: () => { setEditingTransaction(null); setAddOpen(false); }, onCancel: event => { if (busy)
                 event.preventDefault(); } },
             React.createElement("div", { className: "kach-dialog-header" },

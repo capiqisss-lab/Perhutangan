@@ -864,3 +864,7 @@ html,body,.kach-workspace{background:#edf7ff;color:#173653}
 @media(prefers-reduced-motion:reduce){.adaptive-nav *, .nav-more-panel *{transition:none!important}}
 
 .kc-auth{width:min(100% - 32px,32rem);margin:8vh auto;padding:24px}.kc-auth label{display:grid;gap:6px}.kc-auth form{display:grid;gap:16px}.kc-auth input{min-width:0}.kc-auth button{min-height:44px}
+
+.kc-profile-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0}.kc-profile-filter select{min-height:48px;max-width:100%;font:inherit}.kc-toggle{display:flex;align-items:center;gap:8px;min-height:48px;width:max-content;cursor:pointer}.kach-workspace[data-motion="off"] *,.kach-workspace[data-motion="off"] *::before,.kach-workspace[data-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+.kach-workspace .control-button.primary,.adaptive-nav button,.nav-more-panel button,.kc-auth button{min-height:48px}

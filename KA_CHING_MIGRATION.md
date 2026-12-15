@@ -18,3 +18,12 @@ The existing shared ledger save operation replaces an account's full entry array
 - node --test config.test.cjs membership-core.test.cjs ka-ching/workspace.test.cjs: 17 PASS.
 - ka-ching/browser-check.cjs: 390, 768 and 1440 px with synthetic auth/API responses. Pass: bad login, authorized sign-in, missing membership, debt filtering, layout of all nine sections, device-local To Buy persistence, sign-out. Run with an installed playwright-core and Chromium; PLAYWRIGHT_CORE_PATH and CHROMIUM_EXECUTABLE are optional local overrides.
 - Not tested: real sign-in, server-side RLS, physical phone, writable hosted finance features and any deployment. Do not report this checkpoint as the complete release.
+
+## Follow-up checkpoint
+
+- GitHub backup branch backup/ka-ching-v2-20261215 and remote feature baseline both verified at e223d4b4da25de6d0b00aed0c3f05c9e9ecb0537. The local Git bundle verifies source only, not database recovery.
+- Profile selector shows only granted profiles and filters commitments and matching debt history; a personal wallet ledger is never switched to another profile. Settings add an account-specific animation preference. Primary controls and navigation have 48 px minimum height.
+- storage.js and finance-entries.js implement isolated in-memory event storage and validate wallet changes, transactions, PayLater schedules, commitments, budgets, savings and To Buy calculations in integer cents. These are development modules; no hosted persistence or production editing is enabled. Transaction replay is tested by event ID. The feature is not complete until a real, approved backend is verified.
+- Live catalog and database backup: BLOCKED. The configured project was identified; browser dashboard requires owner sign-in. ka-ching/verify-live-catalog.sql reads catalog metadata only and has not been run against the hosted database. Check the existing backup's status/date in the dashboard; do not create or transfer a backup without authorization.
+- Vercel account access verified, but no dedicated project or protected Preview has been verified. Do not deploy to a different project's environment or publish the incomplete app. GitHub Pages remains on main. No schema/permission change, GitHub push, or deployment in this checkpoint.
+- Rollback: the live website has not changed. The feature branch baseline is e223d4b; ignore the local candidate or revert its local commits. There is no database rollback because no hosted write was made.

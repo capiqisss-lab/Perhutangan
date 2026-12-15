@@ -74,7 +74,7 @@
     const rows=ledger.error || (ledger.data && ledger.data.owner_id!==user.id)?null:
       (ledger.data?filterLedger(ledger.data.entries):null);
     const activity=history.error?null:(history.data||[]).filter(row=>ids.has(String(row.debt_id))).map(row=>({
-      id:String(row.id),action:String(row.action),occurredAt:row.created_at,
+      id:String(row.id),debtId:String(row.debt_id),action:String(row.action),occurredAt:row.created_at,
       debtName:source.debts.find(debt=>String(debt.id)===String(row.debt_id))?.name||"Commitment"
     }));
     return {identity:user.id,scope:source.scope,commitments:snapshot(source),rows,activity};
